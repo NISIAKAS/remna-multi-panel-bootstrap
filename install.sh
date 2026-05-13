@@ -3,10 +3,12 @@ set -Eeuo pipefail
 
 OWNER="${OWNER:-NISIAKAS}"
 REPO="${REPO:-remna-multi-panel}"
-REPO_SSH="${REPO_SSH:-git@github.com:NISIAKAS/remna-multi-panel.git}"
+GITHUB_HOST_ALIAS="${GITHUB_HOST_ALIAS:-github.com-remna-multi-panel}"
+REPO_SSH="${REPO_SSH:-git@${GITHUB_HOST_ALIAS}:${OWNER}/${REPO}.git}"
 REPO_DIR="${REPO_DIR:-/opt/remna-multi-panel}"
 KEY_PATH="${KEY_PATH:-/root/.ssh/remna-multi-panel_deploy}"
 RUN_MENU="${RUN_MENU:-1}"
+SSH_CONFIG="/root/.ssh/config"
 
 log() {
     printf '\n\033[1;36m%s\033[0m\n' "$*"
@@ -62,6 +64,32 @@ ensure_deploy_key() {
 
     chmod 600 "$KEY_PATH"
     [ -f "${KEY_PATH}.pub" ] && chmod 644 "${KEY_PATH}.pub"
+}
+
+ensure_ssh_config() {
+    local begin="# BEGIN remna-multi-panel deploy key"
+    local end="# END remna-multi-panel deploy key"
+    local tmp
+
+    touch "$SSH_CONFIG"
+    chmod 600 "$SSH_CONFIG"
+
+    tmp="$(mktemp)"
+    sed "/^${begin}$/,/^${end}$/d" "$SSH_CONFIG" > "$tmp"
+    cat >> "$tmp" <<TEXT
+${begin}
+Host ${GITHUB_HOST_ALIAS}
+  HostName github.com
+  HostKeyAlias github.com
+  User git
+  IdentityFile ${KEY_PATH}
+  IdentitiesOnly yes
+  StrictHostKeyChecking yes
+${end}
+TEXT
+    cat "$tmp" > "$SSH_CONFIG"
+    rm -f "$tmp"
+    chmod 600 "$SSH_CONFIG"
 }
 
 print_deploy_key_instructions() {
@@ -133,6 +161,7 @@ main() {
     require_root
     install_packages
     ensure_deploy_key
+    ensure_ssh_config
     wait_for_repo_access
     clone_or_update_repo
     install_menu_wrapper

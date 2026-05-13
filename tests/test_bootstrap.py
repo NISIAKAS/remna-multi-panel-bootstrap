@@ -16,8 +16,10 @@ class BootstrapScriptTests(TestCase):
 
         self.assertIn("#!/usr/bin/env bash", text)
         self.assertIn("set -Eeuo pipefail", text)
-        self.assertIn("git@github.com:NISIAKAS/remna-multi-panel.git", text)
+        self.assertIn("github.com-remna-multi-panel", text)
+        self.assertIn("git@${GITHUB_HOST_ALIAS}:${OWNER}/${REPO}.git", text)
         self.assertIn("/root/.ssh/remna-multi-panel_deploy", text)
+        self.assertIn("HostKeyAlias github.com", text)
         self.assertIn("ssh-keygen -t ed25519", text)
         self.assertIn("Deploy Keys", text)
         self.assertIn("read -r -p", text)
@@ -32,6 +34,7 @@ class BootstrapScriptTests(TestCase):
         self.assertIn("python3 rn-manager.py install-menu", text)
         self.assertIn("exec menu", text)
         self.assertIn("GIT_SSH_COMMAND", text)
+        self.assertIn("git remote set-url origin", text)
 
 
 if __name__ == "__main__":
